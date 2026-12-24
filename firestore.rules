@@ -20,9 +20,9 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Paste the UID of the family user (Firebase console > Authentication > Users)
+    // The one family user (Firebase console > Authentication > Users)
     function isFamily() {
-      return request.auth != null && request.auth.uid == 'FAMILY_UID';
+      return request.auth != null && request.auth.uid == 'family-79c29efccb4842a8';
     }
 
     function isValidProfile(data) {
