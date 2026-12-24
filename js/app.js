@@ -1559,6 +1559,7 @@ const APP = (() => {
         return;
       }
       gameSetup.mode = 'B';
+      _lastGameType = 'countries';
       showScreen('screen-setup');
       renderSetupScreen();
     });
@@ -1570,6 +1571,7 @@ const APP = (() => {
         return;
       }
       gameSetup.mode = 'A';
+      _lastGameType = 'countries';
       showScreen('screen-setup');
       renderSetupScreen();
     });
@@ -1671,6 +1673,7 @@ const APP = (() => {
         return;
       }
       gameSetup.mode = 'B';
+      _lastGameType = 'countries';
       showScreen('screen-setup');
       renderSetupScreen();
     });
@@ -1681,6 +1684,7 @@ const APP = (() => {
         return;
       }
       gameSetup.mode = 'A';
+      _lastGameType = 'countries';
       showScreen('screen-setup');
       renderSetupScreen();
     });
