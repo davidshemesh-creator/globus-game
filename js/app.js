@@ -503,7 +503,7 @@ const APP = (() => {
     }
 
     // next prize bar with milestones
-    const next = getNextPrize(p.name);
+    const next = PRIZES.find(pr => p.points < pr.points);
     if (next) {
       _setText('dash-next-prize', `${next.emoji} ${next.prize} — ${next.points} נק׳`);
     } else {
