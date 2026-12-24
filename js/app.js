@@ -58,6 +58,14 @@ const APP = (() => {
     currentProfile = getProfile(currentProfile.name);
   }
 
+  function _enterAsGuest() {
+    currentMode = 'guest';
+    currentProfile = { name: 'אורח', avatar: '👤', points: 0, prizesEarned: [] };
+    guestRoundData = null;
+    showScreen('screen-dashboard');
+    renderDashboard();
+  }
+
   // ── Feedback overlay helpers ────────────────────────────────
   function _showFeedbackOverlay() {
     const el = document.getElementById('screen-feedback');
@@ -1499,6 +1507,8 @@ const APP = (() => {
     // ----- Home screen -----
     // ----- Home screen -----
     _on('btn-home-play', 'click', () => {
+      // First-time visitor: nobody to choose from, so go straight to the games
+      if (!FAMILY_MODE && loadProfiles().length === 0) { _enterAsGuest(); return; }
       showScreen('screen-profile-select');
       renderProfileSelectScreen();
     });
@@ -1523,13 +1533,7 @@ const APP = (() => {
       renderHomeScreen();
     });
 
-    _on('btn-profile-guest', 'click', () => {
-      currentMode = 'guest';
-      currentProfile = { name: 'אורח', avatar: '👤', points: 0, prizesEarned: [] };
-      guestRoundData = null;
-      showScreen('screen-dashboard');
-      renderDashboard();
-    });
+    _on('btn-profile-guest', 'click', _enterAsGuest);
 
     _on('btn-sel-continents', 'click', async () => {
       if (currentMode === 'guest') {
@@ -1607,10 +1611,14 @@ const APP = (() => {
         if (!created) { alert('שם זה כבר קיים'); return; }
 
         // אם זה אורח שיצר חשבון — הוסף את הנקודות שהרוויח
-        if (currentMode === 'guest' && guestRoundData) {
-          addPoints(name, guestRoundData.score);
+        // ומכאן הוא משחק בתור הפרופיל החדש
+        if (currentMode === 'guest') {
+          if (guestRoundData) addPoints(name, guestRoundData.score);
           guestRoundData = null;
-          currentMode = null;
+          currentProfile = created;
+          currentMode    = 'user';
+          document.getElementById('btn-summary-create-account')?.classList.add('hidden');
+          document.getElementById('btn-cont-create-account')?.classList.add('hidden');
         }
       }
 
