@@ -5,14 +5,14 @@ service cloud.firestore {
     // Only the profiles collection is used by this app
     match /profiles/{profileId} {
 
-      // Family account only. Visitors never reach Firestore (see js/firebase-db.js)
-      allow read: if isFamily();
+      // Anyone can read profiles (needed for leaderboard + onSnapshot)
+      allow read: if true;
 
       // Allow create/update only if document has valid structure
-      allow create, update: if isFamily() && isValidProfile(request.resource.data);
+      allow create, update: if isValidProfile(request.resource.data);
 
       // Allow delete (needed for profile rename = delete old + create new)
-      allow delete: if isFamily();
+      allow delete: if true;
     }
 
     // Block everything else
@@ -20,17 +20,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // The one family user (Firebase console > Authentication > Users)
-    function isFamily() {
-      return request.auth != null && request.auth.uid == 'family-79c29efccb4842a8';
-    }
-
     function isValidProfile(data) {
       return data.keys().hasAll(['name', 'avatar', 'points'])
           && data.name is string
           && data.name.size() > 0
           && data.name.size() <= 50
+          && !data.name.matches('(?s).*[<>].*')
           && data.avatar is string
+          && !data.avatar.matches('(?s).*[<>].*')
           && data.points is number
           && data.points >= 0
           && data.points <= 100000;

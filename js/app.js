@@ -58,7 +58,17 @@ const APP = (() => {
     currentProfile = getProfile(currentProfile.name);
   }
 
+  function _enterAsPlayer(name) {
+    currentMode = 'user';
+    currentProfile = getProfile(name);
+    guestRoundData = null;
+    setLastPlayer(name);
+    showScreen('screen-dashboard');
+    renderDashboard();
+  }
+
   function _enterAsGuest() {
+    setLastPlayer(null);
     currentMode = 'guest';
     currentProfile = { name: 'אורח', avatar: '👤', points: 0, prizesEarned: [] };
     guestRoundData = null;
@@ -312,19 +322,8 @@ const APP = (() => {
 
   function _selectProfile(name) {
     const p = getProfile(name);
-    if (p && p.pin) {
-      _showPinModal(name, 'enter', () => {
-        currentMode = 'user';
-        currentProfile = getProfile(name);
-        showScreen('screen-dashboard');
-        renderDashboard();
-      });
-    } else {
-      currentMode = 'user';
-      currentProfile = getProfile(name);
-      showScreen('screen-dashboard');
-      renderDashboard();
-    }
+    if (p && p.pin) _showPinModal(name, 'enter', () => _enterAsPlayer(name));
+    else _enterAsPlayer(name);
   }
 
   // ── PIN modal ───────────────────────────────────────────────
@@ -433,6 +432,7 @@ const APP = (() => {
     _setText('dash-name',       p.name);
     _setText('dash-avatar',     p.avatar);
     _setText('dash-points',     p.points.toLocaleString());
+    _setText('btn-switch-player', currentMode === 'guest' ? 'בחירת שחקן' : 'החלפת שחקן');
     _setText('dash-countries', currentMode === 'guest' ? '0' : `${getMasteredCount(p.name)}`);
     _setText('dash-capitals',  currentMode === 'guest' ? '0' : `${getMasteredCapitalsCount(p.name)}`);
     _setText('dash-title',      currentMode === 'guest' ? '' : _getPlayerTitle(p.points));
@@ -1507,8 +1507,13 @@ const APP = (() => {
     // ----- Home screen -----
     // ----- Home screen -----
     _on('btn-home-play', 'click', () => {
-      // First-time visitor: nobody to choose from, so go straight to the games
-      if (!FAMILY_MODE && loadProfiles().length === 0) { _enterAsGuest(); return; }
+      // Straight to the games: as whoever played here last, or as a guest
+      const last = getLastPlayer();
+      if (last && getProfile(last)) _enterAsPlayer(last);
+      else _enterAsGuest();
+    });
+
+    _on('btn-switch-player', 'click', () => {
       showScreen('screen-profile-select');
       renderProfileSelectScreen();
     });
@@ -1596,12 +1601,14 @@ const APP = (() => {
       const avatar = document.querySelector('.avatar-option.selected')?.textContent || '⭐';
       const pin    = document.getElementById('new-profile-pin')?.value.trim();
       if (!name) return;
+      if (/[<>]/.test(name)) { alert('אי אפשר להשתמש בסימנים < או > בשם'); return; }
       if (pin && !/^\d{4}$/.test(pin)) { alert('PIN חייב להיות 4 ספרות'); return; }
 
       if (_editingProfileName) {
         // edit mode — pass pin only if entered (empty = keep existing)
         const result = editProfile(_editingProfileName, name, avatar, pin || undefined);
         if (!result) { alert('שם זה כבר קיים'); return; }
+        if (getLastPlayer() === _editingProfileName) setLastPlayer(name);
         if (currentProfile && currentProfile.name === _editingProfileName) {
           currentProfile = result;
         }
@@ -1612,11 +1619,15 @@ const APP = (() => {
 
         // אם זה אורח שיצר חשבון — הוסף את הנקודות שהרוויח
         // ומכאן הוא משחק בתור הפרופיל החדש
-        if (currentMode === 'guest') {
-          if (guestRoundData) addPoints(name, guestRoundData.score);
-          guestRoundData = null;
+        const onSelect = !document.getElementById('screen-profile-select')?.classList.contains('hidden');
+        if (currentMode === 'guest' && guestRoundData) addPoints(name, guestRoundData.score);
+        guestRoundData = null;
+        if (onSelect) {
+          _enterAsPlayer(name);
+        } else if (currentMode === 'guest') {
           currentProfile = created;
           currentMode    = 'user';
+          setLastPlayer(name);
           document.getElementById('btn-summary-create-account')?.classList.add('hidden');
           document.getElementById('btn-cont-create-account')?.classList.add('hidden');
         }

@@ -564,6 +564,11 @@ body {
 }
 
 /* Points inline in header */
+.dash-switch {
+  flex-shrink: 0; padding: 8px 14px; border-radius: 999px;
+  border: 2px solid var(--border); background: #fff; color: var(--text);
+  font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+}
 .dash-points-inline {
   display: flex; flex-direction: column; align-items: flex-end;
   gap: 0; margin-right: auto; flex-shrink: 0;
@@ -2098,3 +2103,7 @@ body {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* Player select header: title and both buttons stay on one line on a phone */
+#screen-profile-select .screen-title { font-size: 1.1rem; white-space: nowrap; }
+#screen-profile-select .btn-sm { padding: 6px 10px; white-space: nowrap; }

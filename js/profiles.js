@@ -19,11 +19,6 @@ let _profilesCache = [];
 // ── Firebase init ───────────────────────────────────────────
 // Call once on app start. Loads profiles and sets up real-time listener.
 async function initProfiles() {
-  if (!FAMILY_MODE) {
-    _profilesCache = _loadLocal();
-    return;
-  }
-  await connectFamily();
   return new Promise((resolve, reject) => {
     let resolved = false;
     db.collection('profiles')
@@ -33,6 +28,7 @@ async function initProfiles() {
           _profilesCache = snap.docs.map(d => d.data());
           if (!resolved) {
             resolved = true;
+            _uploadLocalProfiles();
             resolve();
           } else {
             // Live update — notify app to refresh profiles screen
@@ -47,36 +43,38 @@ async function initProfiles() {
   });
 }
 
-// ── Visitor mode: profiles live only in this browser ────────
-const LOCAL_KEY = 'globus.profiles.v1';
-
-function _loadLocal() {
-  try {
-    const list = JSON.parse(localStorage.getItem(LOCAL_KEY));
-    return Array.isArray(list) ? list : [];
-  } catch (e) {
-    return [];
-  }
+// ── This device ─────────────────────────────────────────────
+// Who played here last, so the next visit goes straight to the games
+const LAST_PLAYER_KEY = 'globus.lastPlayer';
+function getLastPlayer() { return localStorage.getItem(LAST_PLAYER_KEY); }
+function setLastPlayer(name) {
+  if (name) localStorage.setItem(LAST_PLAYER_KEY, name);
+  else localStorage.removeItem(LAST_PLAYER_KEY);
 }
 
-function _saveLocal() {
+// For a few hours on 24.12.2026 new players were saved only on the device.
+// Move them to the shared table; a name that is already taken stays on the device.
+function _uploadLocalProfiles() {
+  const key = 'globus.profiles.v1';
   try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(_profilesCache));
+    const local = JSON.parse(localStorage.getItem(key)) || [];
+    const taken = local.filter(p => getProfile(p.name));
+    local.filter(p => !getProfile(p.name)).forEach(p => { _profilesCache.push(p); _saveProfile(p); });
+    if (taken.length) localStorage.setItem(key, JSON.stringify(taken));
+    else localStorage.removeItem(key);
   } catch (e) {
-    console.error('Local save error:', e);
+    console.error('Local profiles upload error:', e);
   }
 }
 
 // ── Firestore write helpers ─────────────────────────────────
 function _saveProfile(profile) {
-  if (!FAMILY_MODE) { _saveLocal(); return; }
   db.collection('profiles').doc(profile.name)
     .set(profile)
     .catch(e => console.error('Firestore write error:', e));
 }
 
 function _deleteProfileFromDB(name) {
-  if (!FAMILY_MODE) { _saveLocal(); return; }
   db.collection('profiles').doc(name)
     .delete()
     .catch(e => console.error('Firestore delete error:', e));
