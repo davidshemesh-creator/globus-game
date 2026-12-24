@@ -52,6 +52,12 @@ const APP = (() => {
     renderHomeScreen();
   }
 
+  // Re-read the saved profile. A guest has none, so the in-memory one stays.
+  function _refreshProfile() {
+    if (currentMode === 'guest') return;
+    currentProfile = getProfile(currentProfile.name);
+  }
+
   // ── Feedback overlay helpers ────────────────────────────────
   function _showFeedbackOverlay() {
     const el = document.getElementById('screen-feedback');
@@ -472,8 +478,8 @@ const APP = (() => {
       }
     }
 
-    // lock/unlock game buttons based on continents passed (always locked for guest)
-    const passed = currentMode !== 'guest' && hasContinentsPassed(p.name);
+    // lock/unlock game buttons based on continents passed (guest can play everything)
+    const passed = currentMode === 'guest' || hasContinentsPassed(p.name);
     ['btn-game-mode-b', 'btn-game-mode-a', 'btn-cap-mode-c', 'btn-cap-mode-d', 'btn-game-flags'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) btn.classList.toggle('locked', !passed);
@@ -1056,7 +1062,7 @@ const APP = (() => {
         if (destination === 'play-again') {
           startGameRound();
         } else {
-          currentProfile = getProfile(currentProfile.name); // refresh points
+          _refreshProfile(); // refresh points
           showScreen('screen-dashboard');
           renderDashboard();
         }
@@ -1723,7 +1729,7 @@ const APP = (() => {
         showScreen('screen-dashboard');
         renderDashboard();
       } else {
-        currentProfile = getProfile(currentProfile.name);
+        _refreshProfile();
         showScreen('screen-dashboard');
         renderDashboard();
       }
@@ -1747,7 +1753,7 @@ const APP = (() => {
         renderDashboard();
       } else {
         const prize = CONTINENTS_GAME.getLastPrize();
-        currentProfile = getProfile(currentProfile.name);
+        _refreshProfile();
         showScreen('screen-dashboard');
         renderDashboard();
         if (prize) {
@@ -1760,7 +1766,7 @@ const APP = (() => {
       if (!currentProfile) return;
       if (confirm(`לאפס את כל הנתונים של ${currentProfile.name}? (נקודות, מדינות, פרסים)`)) {
         resetProfile(currentProfile.name);
-        currentProfile = getProfile(currentProfile.name);
+        _refreshProfile();
         renderDashboard();
       }
     });
@@ -1810,7 +1816,7 @@ const APP = (() => {
       } else if (_lastGameType === 'flags') {
         _lastGameType = null;
       }
-      currentProfile = currentMode === 'user' ? getProfile(currentProfile.name) : currentProfile;
+      _refreshProfile();
       showScreen('screen-dashboard');
       renderDashboard();
     });
@@ -1867,7 +1873,7 @@ const APP = (() => {
       }
       _hideFeedbackOverlay();
       MAP.disableClick();
-      currentProfile = getProfile(currentProfile.name);
+      _refreshProfile();
       showScreen('screen-dashboard');
       renderDashboard();
     });
@@ -1916,7 +1922,7 @@ const APP = (() => {
       pendingPrize    = null;
       _lastGameType   = null;
       _capsMode       = null;
-      currentProfile  = getProfile(currentProfile.name);
+      _refreshProfile();
       showScreen('screen-dashboard');
       renderDashboard();
     });
