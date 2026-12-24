@@ -5,19 +5,24 @@ service cloud.firestore {
     // Only the profiles collection is used by this app
     match /profiles/{profileId} {
 
-      // Anyone can read profiles (needed for leaderboard + onSnapshot)
-      allow read: if true;
+      // Family account only. Visitors never reach Firestore (see js/firebase-db.js)
+      allow read: if isFamily();
 
       // Allow create/update only if document has valid structure
-      allow create, update: if isValidProfile(request.resource.data);
+      allow create, update: if isFamily() && isValidProfile(request.resource.data);
 
       // Allow delete (needed for profile rename = delete old + create new)
-      allow delete: if true;
+      allow delete: if isFamily();
     }
 
     // Block everything else
     match /{document=**} {
       allow read, write: if false;
+    }
+
+    // Paste the UID of the family user (Firebase console > Authentication > Users)
+    function isFamily() {
+      return request.auth != null && request.auth.uid == 'FAMILY_UID';
     }
 
     function isValidProfile(data) {

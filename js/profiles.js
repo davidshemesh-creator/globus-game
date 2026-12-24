@@ -19,6 +19,11 @@ let _profilesCache = [];
 // ── Firebase init ───────────────────────────────────────────
 // Call once on app start. Loads profiles and sets up real-time listener.
 async function initProfiles() {
+  if (!FAMILY_MODE) {
+    _profilesCache = _loadLocal();
+    return;
+  }
+  await connectFamily();
   return new Promise((resolve, reject) => {
     let resolved = false;
     db.collection('profiles')
@@ -42,14 +47,36 @@ async function initProfiles() {
   });
 }
 
+// ── Visitor mode: profiles live only in this browser ────────
+const LOCAL_KEY = 'globus.profiles.v1';
+
+function _loadLocal() {
+  try {
+    const list = JSON.parse(localStorage.getItem(LOCAL_KEY));
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function _saveLocal() {
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(_profilesCache));
+  } catch (e) {
+    console.error('Local save error:', e);
+  }
+}
+
 // ── Firestore write helpers ─────────────────────────────────
 function _saveProfile(profile) {
+  if (!FAMILY_MODE) { _saveLocal(); return; }
   db.collection('profiles').doc(profile.name)
     .set(profile)
     .catch(e => console.error('Firestore write error:', e));
 }
 
 function _deleteProfileFromDB(name) {
+  if (!FAMILY_MODE) { _saveLocal(); return; }
   db.collection('profiles').doc(name)
     .delete()
     .catch(e => console.error('Firestore delete error:', e));
